@@ -4,7 +4,8 @@ from ui.themes import *
 from ui.components import(
     CustomButton,
     CustomMessageBox,
-    CustomInputField
+    CustomInputField,
+    CustomOptionMenu
 )
 
 from services.remittance_service import (
@@ -212,7 +213,7 @@ class RemittanceScreen(BaseToplevel):
             pady=(0, 10)
         )
 
-        self.network_option = ctk.CTkOptionMenu(
+        self.network_option = CustomOptionMenu(
             network_frame,
 
             values=[
@@ -221,26 +222,7 @@ class RemittanceScreen(BaseToplevel):
                 "Alamri"
             ],
 
-            width=750,
-            height=58,
-
-            corner_radius=14,
-
-            font=("Arial", 17),
-
-            dropdown_font=("Arial", 16),
-
-            fg_color="#2563EB",
-
-            button_color="#1D4ED8",
-
-            button_hover_color="#1E40AF",
-
-            dropdown_fg_color="#334155",
-
-            dropdown_hover_color="#475569",
-
-            dropdown_text_color=TEXT_COLOR
+            width=750
         )
 
         self.network_option.pack()

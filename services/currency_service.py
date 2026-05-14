@@ -47,6 +47,7 @@ class CurrencyService:
 
         return round(
             amount * rate,
+            
             2
         )
        

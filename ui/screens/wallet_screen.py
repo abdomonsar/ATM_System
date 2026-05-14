@@ -4,7 +4,9 @@ from ui.themes import *
 from ui.components import(
     CustomButton,
     CustomMessageBox,
-    CustomInputField
+    CustomInputField,
+    CustomOptionMenu
+    
 )
 
 from services.wallet_service import (
@@ -71,35 +73,16 @@ class WalletScreen(BaseToplevel):
         )
 
         # Operation selector
-        self.operation_option = ctk.CTkOptionMenu(
+        self.operation_option = CustomOptionMenu(
             main_frame,
 
             values=[
                 "Deposit",
                 "Withdraw"
-            ],
-
-            width=560,
-            height=58,
-
-            corner_radius=14,
-
-            font=("Arial", 18),
-
-            dropdown_font=("Arial", 16),
-
-            fg_color="#2563EB",
-
-            button_color="#1D4ED8",
-
-            button_hover_color="#1E40AF",
-
-            dropdown_fg_color="#334155",
-
-            dropdown_hover_color="#475569",
-
-            dropdown_text_color=TEXT_COLOR
+            ]
         )
+
+
 
         self.operation_option.pack(
             pady=(0, 20)
@@ -120,35 +103,14 @@ class WalletScreen(BaseToplevel):
         )
 
         # Wallet selector
-        self.wallet_option = ctk.CTkOptionMenu(
+        self.wallet_option = CustomOptionMenu(
             main_frame,
 
             values=[
                 "Flousak",
                 "Jawali",
                 "Nagaz"
-            ],
-
-            width=560,
-            height=58,
-
-            corner_radius=14,
-
-            font=("Arial", 18),
-
-            dropdown_font=("Arial", 16),
-
-            fg_color="#2563EB",
-
-            button_color="#1D4ED8",
-
-            button_hover_color="#1E40AF",
-
-            dropdown_fg_color="#334155",
-
-            dropdown_hover_color="#475569",
-
-            dropdown_text_color=TEXT_COLOR
+            ]
         )
 
         self.wallet_option.pack(
