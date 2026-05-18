@@ -4,8 +4,14 @@ from services.database_helper import (
     DatabaseHelper
 )
 
-from services.account_service import (
-    AccountService
+ 
+
+from services.withdraw_service import (
+    WithdrawService
+)
+
+from services.deposit_service import (
+    DepositService
 )
 
 
@@ -112,7 +118,7 @@ class RemittanceService:
 
             # Withdraw amount from account
             withdraw_success = (
-                AccountService.withdraw(
+                WithdrawService.withdraw(
                     sender_name,
                     amount
                 )
@@ -294,7 +300,7 @@ class RemittanceService:
 
             # Add amount to account
             deposit_success = (
-                AccountService.deposit(
+                DepositService.deposit(
                     receiver_account,
                     float(remittance["amount"])
                 )
