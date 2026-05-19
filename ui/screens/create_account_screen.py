@@ -1,4 +1,5 @@
 import customtkinter as ctk
+import requests
 
 from ui.themes import *
 from ui.components import(
@@ -7,9 +8,10 @@ from ui.components import(
     CustomInputField
 )
 
-from services.account_service import (
-    AccountService
-)
+# from services.account_service import (
+#     AccountService
+# )
+
 
 from ui.base.base_toplevel import (
     BaseToplevel
@@ -198,15 +200,43 @@ class CreateAccountScreen(BaseToplevel):
             return
 
         # Create account
-        success, message = (
-            AccountService.create_account(
+        # success, message = (
+        #     AccountService.create_account(
+        #         full_name,
+        #         phone,
+        #         pin,
+        #         account_number,
+        #         account_type
+        #     )
+        # )
+        response = requests.post(
+
+            "http://127.0.0.1:5000/account/create",
+
+            json={
+
+                "full_name":
                 full_name,
+
+                "phone":
                 phone,
+
+                "pin":
                 pin,
+
+                "account_number":
                 account_number,
+
+                "account_type":
                 account_type
-            )
+            }
         )
+
+        data = response.json()
+
+        success = data["success"]
+
+        message = data["message"]
 
         # Account created successfully
         if success:

@@ -1,4 +1,5 @@
 import customtkinter as ctk
+import requests
 
 from ui.themes import *
 
@@ -6,10 +7,6 @@ from ui.components import (
     CustomButton,
     CustomMessageBox,
     CustomInputField
-)
-
-from services.auth_service import (
-    AuthService
 )
 
 from ui.screens.dashboard_screen import (
@@ -28,17 +25,17 @@ class LoginScreen(ctk.CTkFrame):
 
         self.parent = parent
 
-      
+       
         # Show Frame
-        
+     
         self.pack(
             fill="both",
             expand=True
         )
 
-      
+       
         # Title
-      
+       
         title = ctk.CTkLabel(
             self,
             text="SMART ATM SYSTEM",
@@ -52,7 +49,7 @@ class LoginScreen(ctk.CTkFrame):
 
        
         # Subtitle
-       
+        
         subtitle = ctk.CTkLabel(
             self,
             text="Secure Banking Login",
@@ -64,9 +61,9 @@ class LoginScreen(ctk.CTkFrame):
             pady=(0, 40)
         )
 
-    
-        # Account Number Input
        
+        # Account Number Input
+    
         self.account_input = (
             CustomInputField(
                 self,
@@ -85,7 +82,7 @@ class LoginScreen(ctk.CTkFrame):
 
       
         # PIN Input
-       
+        
         self.pin_input = (
             CustomInputField(
                 self,
@@ -101,9 +98,9 @@ class LoginScreen(ctk.CTkFrame):
             pady=12
         )
 
-       
+        
         # Login Button
-      
+       
         self.login_button = (
             CustomButton(
                 self,
@@ -120,10 +117,10 @@ class LoginScreen(ctk.CTkFrame):
 
   
     # Handle Login
-   
+    
     def login(self):
 
-       
+      
         # Get User Input
        
         account_number = (
@@ -136,7 +133,7 @@ class LoginScreen(ctk.CTkFrame):
 
        
         # Validate Empty Fields
-     
+       
         if not account_number or not pin:
 
             self.show_message(
@@ -150,20 +147,44 @@ class LoginScreen(ctk.CTkFrame):
 
             return
 
-      
-        # Validate Login
        
-        result = (
-            AuthService.validate_pin(
-                account_number,
-                pin
-            )
-        )
-
+        # Send Login Request To API
       
+        try:
+
+            response = requests.post(
+
+                "http://127.0.0.1:5000/login",
+
+                json={
+
+                    "account_number":
+                    account_number,
+
+                    "pin":
+                    pin
+                }
+            )
+
+            data = response.json()
+
+        except Exception:
+
+            self.show_message(
+
+                "Server Offline",
+
+                "Unable to connect to API server.",
+
+                "error"
+            )
+
+            return
+
+        
         # Login Success
        
-        if result == "success":
+        if data["success"]:
 
             self.show_message(
 
@@ -186,28 +207,26 @@ class LoginScreen(ctk.CTkFrame):
        
         # Account Locked
        
-        if result == "locked":
+        if response.status_code == 403:
 
             self.show_message(
 
                 "Account Locked",
 
-                "Your account is locked.\n\n"
-                "Please contact support:\n"
-                "1189",
+                data["message"],
 
                 "error"
             )
 
             return
 
-      
+       
         # Invalid Login
        
-        if isinstance(result, dict):
+        if response.status_code == 401:
 
-            remaining = result[
-                "remaining"
+            remaining = data[
+                "remaining_attempts"
             ]
 
             self.show_message(
@@ -223,53 +242,35 @@ class LoginScreen(ctk.CTkFrame):
 
             return
 
-      
-        # Account Not Found
        
-        if result == "not_found":
+        # Account Not Found
+        
+        if response.status_code == 404:
 
             self.show_message(
 
                 "Login Failed",
 
-                "Account does not exist.",
+                data["message"],
 
                 "warning"
             )
 
             return
 
-       
-        # Database Error
-      
-        if result == "db_error":
-
-            self.show_message(
-
-                "Database Offline",
-
-                "Unable to connect to database "
-                "server.\n\n"
-                "Please try again later.",
-
-                "error"
-            )
-
-            return
-
-       
+     
         # System Error
        
         self.show_message(
 
             "System Error",
 
-            "Something went wrong.",
+            data["message"],
 
             "error"
         )
 
-    
+  
     # Reusable Message Box
    
     def show_message(

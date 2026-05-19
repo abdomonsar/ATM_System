@@ -1,27 +1,22 @@
 import customtkinter as ctk
+import requests
 
 from ui.themes import *
-from ui.components import(
+
+from ui.components import (
     CustomButton,
     CustomMessageBox,
     CustomInputField,
     CustomOptionMenu
 )
 
-from services.remittance_service import (
-    RemittanceService
-)
-
 from services.transaction_service import (
     TransactionService
 )
 
-
 from ui.screens.receipt_screen import (
     ReceiptScreen
 )
-
- 
 
 from ui.base.base_toplevel import (
     BaseToplevel
@@ -523,28 +518,64 @@ class RemittanceScreen(BaseToplevel):
 
             return
 
-        success, message, transfer_number = (
-            RemittanceService.send_remittance(
-                sender_name,
-                receiver_name,
-                phone_number,
-                network_name,
-                amount
-            )
-        )
+        # Send remittance request to API
+        try:
 
-        if not success:
+            response = requests.post(
+
+                "http://127.0.0.1:5000/send-remittance",
+
+                json={
+
+                    "sender_name":
+                    sender_name,
+
+                    "receiver_name":
+                    receiver_name,
+
+                    "phone_number":
+                    phone_number,
+
+                    "network_name":
+                    network_name,
+
+                    "amount":
+                    amount
+                }
+            )
+
+            data = response.json()
+
+        except Exception:
 
             dialog = CustomMessageBox(
                 self,
-                "Transfer Failed",
-                message,
+                "Server Offline",
+                "Unable to connect to API server.",
                 "error"
             )
 
             self.wait_window(dialog)
 
             return
+
+        # Transfer failed
+        if not data["success"]:
+
+            dialog = CustomMessageBox(
+                self,
+                "Transfer Failed",
+                data["message"],
+                "error"
+            )
+
+            self.wait_window(dialog)
+
+            return
+
+        transfer_number = data[
+            "transfer_number"
+        ]
 
         # Add transaction
         TransactionService.add_transaction(
@@ -560,7 +591,7 @@ class RemittanceScreen(BaseToplevel):
         dialog = CustomMessageBox(
             self,
             "Transfer Sent",
-            message,
+            data["message"],
             "success"
         )
 
@@ -651,27 +682,61 @@ class RemittanceScreen(BaseToplevel):
 
             return
 
-        success, message, remittance = (
-            RemittanceService.collect_remittance(
-                transfer_number,
-                receiver_name,
-                phone_number,
-                amount
-            )
-        )
+        # Collect remittance request to API
+        try:
 
-        if not success:
+            response = requests.post(
+
+                "http://127.0.0.1:5000/collect-remittance",
+
+                json={
+
+                    "transfer_number":
+                    transfer_number,
+
+                    "receiver_name":
+                    receiver_name,
+
+                    "phone_number":
+                    phone_number,
+
+                    "amount":
+                    amount
+                }
+            )
+
+            data = response.json()
+
+        except Exception:
 
             dialog = CustomMessageBox(
                 self,
-                "Collection Failed",
-                message,
+                "Server Offline",
+                "Unable to connect to API server.",
                 "error"
             )
 
             self.wait_window(dialog)
 
             return
+
+        # Collection failed
+        if not data["success"]:
+
+            dialog = CustomMessageBox(
+                self,
+                "Collection Failed",
+                data["message"],
+                "error"
+            )
+
+            self.wait_window(dialog)
+
+            return
+
+        remittance = data[
+            "remittance"
+        ]
 
         # Add transaction
         TransactionService.add_transaction(
@@ -687,7 +752,7 @@ class RemittanceScreen(BaseToplevel):
         dialog = CustomMessageBox(
             self,
             "Transfer Collected",
-            message,
+            data["message"],
             "success"
         )
 

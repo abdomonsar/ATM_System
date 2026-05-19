@@ -1,10 +1,7 @@
 import customtkinter as ctk
+import requests
 
 from ui.themes import *
-
-from services.profile_service import (
-    ProfileService
-)
 
 from ui.components.custom_button import (
     CustomButton
@@ -42,21 +39,26 @@ class ProfileScreen(BaseToplevel):
         self.parent = parent
 
         # Save account number
-        self.account_number = account_number
-
-        # Load profile data
-        self.profile_data = (
-            ProfileService.get_profile(
-                self.account_number
-            )
+        self.account_number = (
+            account_number
         )
 
-        # Validate profile data
-        if not self.profile_data:
+        # Get profile data from API
+        try:
+
+            response = requests.get(
+
+                f"http://127.0.0.1:5000/profile/"
+                f"{self.account_number}"
+            )
+
+            data = response.json()
+
+        except Exception:
 
             error_label = ctk.CTkLabel(
                 self,
-                text="Failed to load profile data.",
+                text="Unable to connect to API server.",
                 font=TITLE_FONT,
                 text_color=ERROR_COLOR
             )
@@ -66,6 +68,27 @@ class ProfileScreen(BaseToplevel):
             )
 
             return
+
+        # Validate API response
+        if not data["success"]:
+
+            error_label = ctk.CTkLabel(
+                self,
+                text=data["message"],
+                font=TITLE_FONT,
+                text_color=ERROR_COLOR
+            )
+
+            error_label.pack(
+                pady=50
+            )
+
+            return
+
+        # Save profile data
+        self.profile_data = (
+            data["profile"]
+        )
 
         # Main container
         main_frame = ctk.CTkFrame(
@@ -147,7 +170,7 @@ class ProfileScreen(BaseToplevel):
             (
                 "💰",
                 "Current Balance",
-                f"${self.profile_data['balance']:,.2f}"
+                f"${float(self.profile_data['balance']):,.2f}"
             ),
 
             (
@@ -201,12 +224,14 @@ class ProfileScreen(BaseToplevel):
         )
 
         # Change PIN button
-        change_pin_button = CustomButton(
-            buttons_frame,
-            text="🔐 Change PIN",
-            command=self.change_pin,
-            width=420,
-            height=60
+        change_pin_button = (
+            CustomButton(
+                buttons_frame,
+                text="🔐 Change PIN",
+                command=self.change_pin,
+                width=420,
+                height=60
+            )
         )
 
         change_pin_button.grid(
@@ -216,13 +241,15 @@ class ProfileScreen(BaseToplevel):
         )
 
         # Back button
-        back_button = CustomButton(
-            buttons_frame,
-            text="⬅ Back",
-            command=self.destroy,
-            width=420,
-            height=60,
-            color=ERROR_COLOR
+        back_button = (
+            CustomButton(
+                buttons_frame,
+                text="⬅ Back",
+                command=self.destroy,
+                width=420,
+                height=60,
+                color=ERROR_COLOR
+            )
         )
 
         back_button.grid(

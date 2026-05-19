@@ -1,23 +1,20 @@
 import customtkinter as ctk
+import requests
 
 from ui.themes import *
-from ui.components import(
+
+from ui.components import (
     CustomButton,
     CustomMessageBox,
     CustomInputField,
     CustomOptionMenu
-    
-)
-
-from services.wallet_service import (
-    WalletService
 )
 
 from ui.screens.receipt_screen import (
     ReceiptScreen
 )
 
-from ui.base.base_toplevel import ( 
+from ui.base.base_toplevel import (
     BaseToplevel
 )
 
@@ -33,9 +30,9 @@ class WalletScreen(BaseToplevel):
             parent,
             title_text="Wallet Services",
             subtitle_text=(
-                 "Deposit and withdraw "
-                 "using wallet accounts"
-             ),
+                "Deposit and withdraw "
+                "using wallet accounts"
+            ),
             width=720,
             height=820
         )
@@ -43,7 +40,6 @@ class WalletScreen(BaseToplevel):
         # Save parent
         self.parent = parent
 
-        
         # Scrollable main container
         main_frame = ctk.CTkScrollableFrame(
             self,
@@ -73,16 +69,16 @@ class WalletScreen(BaseToplevel):
         )
 
         # Operation selector
-        self.operation_option = CustomOptionMenu(
-            main_frame,
+        self.operation_option = (
+            CustomOptionMenu(
+                main_frame,
 
-            values=[
-                "Deposit",
-                "Withdraw"
-            ]
+                values=[
+                    "Deposit",
+                    "Withdraw"
+                ]
+            )
         )
-
-
 
         self.operation_option.pack(
             pady=(0, 20)
@@ -103,53 +99,61 @@ class WalletScreen(BaseToplevel):
         )
 
         # Wallet selector
-        self.wallet_option = CustomOptionMenu(
-            main_frame,
+        self.wallet_option = (
+            CustomOptionMenu(
+                main_frame,
 
-            values=[
-                "Flousak",
-                "Jawali",
-                "Nagaz"
-            ]
+                values=[
+                    "Flousak",
+                    "Jawali",
+                    "Nagaz"
+                ]
+            )
         )
 
         self.wallet_option.pack(
             pady=(0, 25)
         )
 
-        #phone number input
-        self.phone_input = CustomInputField(
-            main_frame, 
-            label_text="Phone Number",
-            placeholder="Enter wallet phone number",
-            width=560,
-            height=60
-        )
-        self.phone_input.pack(
-            pady=(0, 25)    
+        # Phone number input
+        self.phone_input = (
+            CustomInputField(
+                main_frame,
+                label_text="Phone Number",
+                placeholder="Enter wallet phone number",
+                width=560,
+                height=60
+            )
         )
 
-         
- 
-        # Amount input
-        self.amount_input = CustomInputField(
-            main_frame,
-            label_text="Amount",
-            placeholder="Enter transaction amount",
-            width=560,
-            height=60
+        self.phone_input.pack(
+            pady=(0, 25)
         )
+
+        # Amount input
+        self.amount_input = (
+            CustomInputField(
+                main_frame,
+                label_text="Amount",
+                placeholder="Enter transaction amount",
+                width=560,
+                height=60
+            )
+        )
+
         self.amount_input.pack(
             pady=(0, 35)
         )
 
         # Process button
-        process_button = CustomButton(
-            main_frame,
-            text="Process Wallet Transaction",
-            command=self.process_transaction,
-            width=560,
-            height=62
+        process_button = (
+            CustomButton(
+                main_frame,
+                text="Process Wallet Transaction",
+                command=self.process_transaction,
+                width=560,
+                height=62
+            )
         )
 
         process_button.pack(
@@ -214,43 +218,70 @@ class WalletScreen(BaseToplevel):
 
             return
 
-        # Process deposit
+        # Deposit API
         if operation == "Deposit":
 
-            success, message = (
-                WalletService.deposit_to_wallet(
-                    wallet_name,
-                    phone_number,
-                    amount
-                )
+            api_url = (
+                "http://127.0.0.1:5000/wallet/deposit"
             )
 
             transaction_type = (
                 "WALLET DEPOSIT"
             )
 
-        # Process withdraw
+        # Withdraw API
         else:
 
-            success, message = (
-                WalletService.withdraw_from_wallet(
-                    wallet_name,
-                    phone_number,
-                    amount
-                )
+            api_url = (
+                "http://127.0.0.1:5000/wallet/withdraw"
             )
 
             transaction_type = (
                 "WALLET WITHDRAW"
             )
 
+        # Send wallet request to API
+        try:
+
+            response = requests.post(
+
+                api_url,
+
+                json={
+
+                    "wallet_name":
+                    wallet_name,
+
+                    "phone_number":
+                    phone_number,
+
+                    "amount":
+                    amount
+                }
+            )
+
+            data = response.json()
+
+        except Exception:
+
+            dialog = CustomMessageBox(
+                self,
+                "Server Offline",
+                "Unable to connect to API server.",
+                "error"
+            )
+
+            self.wait_window(dialog)
+
+            return
+
         # Transaction failed
-        if not success:
+        if not data["success"]:
 
             dialog = CustomMessageBox(
                 self,
                 "Transaction Failed",
-                message,
+                data["message"],
                 "error"
             )
 
@@ -262,17 +293,25 @@ class WalletScreen(BaseToplevel):
         dialog = CustomMessageBox(
             self,
             "Success",
-            message,
+            data["message"],
             "success"
         )
 
         self.wait_window(dialog)
 
-        # Get updated wallet balance
+        # Extract balance from response
+        message_lines = (
+            data["message"].split("\n")
+        )
+
+        balance_line = (
+            message_lines[-1]
+        )
+
         new_balance = (
-            WalletService.get_wallet_balance(
-                wallet_name,
-                phone_number
+            balance_line.replace(
+                "Current Balance: $",
+                ""
             )
         )
 

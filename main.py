@@ -27,7 +27,7 @@ class ATMApp(ctk.CTk):
         # Open the login screen
         # CreateAccountScreen(self)
         # LoginScreen(self)
-        ResetPinScreen(self)
+        # ResetPinScreen(self)
         SplashScreen(self)
         # CurrencyScreen(self)
 

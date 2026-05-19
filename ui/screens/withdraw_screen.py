@@ -1,15 +1,12 @@
 import customtkinter as ctk
+import requests
 
 from ui.themes import *
-from ui.components import(
+
+from ui.components import (
     CustomButton,
     CustomMessageBox,
     CustomInputField
-)
-
-
-from services.withdraw_service import (
-    WithdrawService
 )
 
 from ui.screens.receipt_screen import (
@@ -20,7 +17,6 @@ from services.balance_service import (
     BalanceService
 )
 
- 
 from ui.base.base_toplevel import (
     BaseToplevel
 )
@@ -39,14 +35,20 @@ class WithdrawScreen(BaseToplevel):
             parent,
             title_text="Quick Withdraw",
             subtitle_text="Choose a quick amount",
-            width=520,  
-            height=800)
+            width=520,
+            height=800
+        )
+
         self.parent = parent
 
         # Save screen data
-        self.account_number = account_number
+        self.account_number = (
+            account_number
+        )
 
-        self.refresh_callback = refresh_callback
+        self.refresh_callback = (
+            refresh_callback
+        )
 
         # Quick withdraw buttons frame
         quick_frame = ctk.CTkFrame(
@@ -103,26 +105,31 @@ class WithdrawScreen(BaseToplevel):
             pady=(0, 20)
         )
 
-        
-        #Amount Input
-        self.amount_input = CustomInputField(
-            self,
-            label_text="Withdraw Amount",
-            placeholder="Enter custom amount",
-            width=320,
-            height=60
+        # Amount input
+        self.amount_input = (
+            CustomInputField(
+                self,
+                label_text="Withdraw Amount",
+                placeholder="Enter custom amount",
+                width=320,
+                height=60
+            )
         )
+
         self.amount_input.pack(
             pady=10
         )
+
         # Withdraw button
-        withdraw_button = CustomButton(
-            self,
-            text="Withdraw Money",
-            command=self.withdraw_money,
-            width=320,
-            height=60,
-            color=ERROR_COLOR
+        withdraw_button = (
+            CustomButton(
+                self,
+                text="Withdraw Money",
+                command=self.withdraw_money,
+                width=320,
+                height=60,
+                color=ERROR_COLOR
+            )
         )
 
         withdraw_button.pack(
@@ -187,31 +194,60 @@ class WithdrawScreen(BaseToplevel):
     # Execute withdraw process
     def process_withdraw(self, amount):
 
-        success, message = (
-            WithdrawService.withdraw(
-                self.account_number,
-                amount
-            )
-        )
+        # Send withdraw request to API
+        try:
 
-        # Withdraw completed successfully
-        if success:
+            response = requests.post(
+
+                "http://127.0.0.1:5000/withdraw",
+
+                json={
+
+                    "account_number":
+                    self.account_number,
+
+                    "amount":
+                    amount
+                }
+            )
+
+            data = response.json()
+
+        except Exception:
+
+            dialog = CustomMessageBox(
+                self,
+                "Server Offline",
+                "Unable to connect to API server.",
+                "error"
+            )
+
+            self.wait_window(dialog)
+
+            return
+
+        # Withdraw success
+        if data["success"]:
 
             dialog = CustomMessageBox(
                 self,
                 "Withdraw Success",
-                message,
+                data["message"],
                 "success"
             )
 
             self.wait_window(dialog)
+
+            # Get updated balance
             new_balance = (
                 BalanceService.get_balance(
                     self.account_number
                 )
             )
+
+            # Open receipt screen
             ReceiptScreen(
-                 self.parent,
+                self.parent,
                 "WITHDRAW",
                 amount,
                 new_balance,
@@ -230,7 +266,7 @@ class WithdrawScreen(BaseToplevel):
             dialog = CustomMessageBox(
                 self,
                 "Withdraw Failed",
-                message,
+                data["message"],
                 "error"
             )
 
